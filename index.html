@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chinnaswamy Live — Visual 4D IPL Ticket Booking | Bengaluru</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #090d16; color: #f8fafc; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .stand-shape { cursor: pointer; transition: filter 150ms ease, stroke-width 150ms ease; }
+    .stand-shape:hover { filter: brightness(1.18); }
+    .stand-shape.active { filter: brightness(1.25) drop-shadow(0 0 8px rgba(239,68,68,0.6)); }
+    .seat-btn { transition: transform 110ms ease; }
+    .seat-btn:not(:disabled):hover { transform: scale(1.18); z-index: 10; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="antialiased min-h-screen">
+
+  <!-- Sticky Top Navigation -->
+  <nav class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 text-white font-extrabold flex items-center justify-center text-sm shadow-lg shadow-red-900/30">
+          RCB
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-bold tracking-tight text-white">
+            M. Chinnaswamy Stadium &bull; IPL Visual Ticket Booking
+          </div>
+          <div class="text-xs text-slate-400">
+            Bengaluru &bull; 16 Official Stands &bull; 4D Seat, Sun/Shade &amp; Playing Ground Explorer
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="text-xs text-slate-300 flex items-center gap-2">
+          <span>Match:</span>
+          <select id="matchSelect" class="bg-slate-900 text-white border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium"></select>
+        </label>
+        <label class="text-xs text-slate-300 flex items-center gap-2 cursor-pointer select-none">
+          <input id="gstToggle" type="checkbox" class="accent-red-600 w-3.5 h-3.5" />
+          <span>Incl. 28% GST</span>
+        </label>
+        <a href="#bookingSection" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors">
+          View Booking Tray (<span id="navCartCount">0</span>)
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-[1440px] mx-auto px-4 py-5 space-y-5">
+
+    <!-- 4D Stadium Perspective & Timeline Bar -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400">4D Camera View:</span>
+          <button id="modeStandBtn" class="cam-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors">3D Seats + Pitch</button>
+          <button id="modeSeatBtn" class="cam-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 hover:bg-slate-800 transition-colors">Sit in Selected Seat</button>
+          <button id="modeGroundBtn" class="cam-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 hover:bg-slate-800 transition-colors">From Playing Ground</button>
+          <button id="modeEnterBtn" class="cam-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 hover:bg-slate-800 transition-colors">Walk In via Gate Tunnel</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400">Jump Stand:</span>
+          <select id="standSelect" class="bg-slate-950 text-white border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium"></select>
+          <button id="resetAngleBtn" class="px-2.5 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800">Reset Camera</button>
+        </div>
+      </div>
+
+      <!-- 4D Time Slider -->
+      <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2.5 flex-1 min-w-[260px]">
+          <span class="font-bold text-amber-400 shrink-0">4D Match Timeline:</span>
+          <input id="timeSlider" type="range" min="15.5" max="22.5" step="0.05" value="19.5" class="accent-red-600 flex-1" />
+          <span id="timeLabel" class="font-mono font-semibold w-16 shrink-0 text-white">7:30 PM</span>
+          <span id="shadeBadge" class="px-2.5 py-0.5 rounded-full font-medium border shrink-0">Floodlit Night</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="play4dBtn" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 font-semibold">Play 4D Day→Night</button>
+          <button id="hitSixBtn" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold">Launch 6-Hit Ball to Stand</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Split: 4D Live Viewport (8 cols) + 360° Bowl SVG Map (4 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 4D Canvas Viewport -->
+      <section class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span id="camModeBadge" class="px-2.5 py-0.5 rounded-full font-semibold bg-red-600/20 text-red-400 border border-red-500/30">3D Seats + Pitch</span>
+            <span id="sightlineHud" class="text-slate-400">Drag 360° &bull; WASD/Arrows to walk &bull; Scroll to zoom &bull; Click any 3D chair</span>
+          </div>
+          <div id="gateBanner" class="font-semibold text-white"></div>
+        </div>
+
+        <div class="relative w-full bg-slate-950" style="height: 520px;">
+          <canvas id="stadium4dCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute top-3 right-3 bg-black/70 backdrop-blur border border-white/15 rounded-xl p-2 text-white pointer-events-none">
+            <svg id="miniRadar" viewBox="0 0 110 110" class="w-24 h-24">
+              <circle cx="55" cy="55" r="48" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="7" />
+              <ellipse cx="55" cy="55" rx="28" ry="32" fill="rgba(22,163,74,0.45)" stroke="rgba(255,255,255,0.45)" stroke-width="1" />
+              <rect x="52" y="45" width="6" height="20" fill="#d6b47e" rx="1" />
+              <g id="radarCamCone"></g>
+              <text x="55" y="11" text-anchor="middle" fill="#e5e7eb" font-size="12" font-weight="700">N</text>
+              <text x="55" y="106" text-anchor="middle" fill="#e5e7eb" font-size="12" font-weight="700">S</text>
+            </svg>
+          </div>
+          <div id="canvasSeatHud" class="hidden absolute bottom-3 left-3 bg-black/85 backdrop-blur border border-white/20 text-white rounded-xl px-3.5 py-2.5 text-xs space-y-1 max-w-sm pointer-events-none shadow-xl"></div>
+          <div class="absolute bottom-3 right-3 bg-black/75 backdrop-blur border border-white/15 text-white rounded-lg px-3 py-2 text-xs flex flex-wrap items-center gap-3 pointer-events-none">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-400 inline-block"></span> Available</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Front Row</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-500 inline-block"></span> Selected</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-500 inline-block"></span> Sold</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2D Interactive Stadium Bowl Overview Map -->
+      <section class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">360° Stadium Bowl Map</h2>
+          <p class="text-xs text-slate-400">Click any stand sector to fly the 4D camera &amp; open its seats</p>
+        </div>
+        <div class="relative">
+          <svg id="bowlSvg" viewBox="0 0 700 640" class="w-full h-auto select-none">
+            <text x="350" y="22" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="600">CUBBON ROAD (METRO: CUBBON PARK)</text>
+            <text x="350" y="628" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="600">QUEENS &amp; MG ROAD (METRO: MG ROAD)</text>
+            <ellipse cx="350" cy="320" rx="306" ry="270" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4" />
+            <g id="bowlStandsLayer"></g>
+            <ellipse cx="350" cy="320" rx="162" ry="136" fill="#15803d" stroke="#22c55e" stroke-width="2" />
+            <ellipse cx="350" cy="320" rx="92" ry="76" fill="none" stroke="#dcfce7" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.85" />
+            <rect x="339" y="282" width="22" height="76" rx="2" fill="#d6b47e" stroke="#fef3c7" stroke-width="1" />
+            <text x="350" y="218" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">▲ RAHUL DRAVID END</text>
+            <text x="350" y="425" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">▼ ANIL KUMBLE END</text>
+          </svg>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-xs text-slate-300 pt-1">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Budget (₹2.3k–₹3.75k)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span> Mid-Tier (₹4k–₹6.7k)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span> Executive (₹10k–₹15k)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600"></span> VIP Box (₹25k–₹65.8k)</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Booking Workspace: All 16 Stands + Precision Seat Map + Cart -->
+    <div id="bookingSection" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Stand Directory -->
+      <section class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">All 16 Chinnaswamy Stands</h2>
+            <p class="text-xs text-slate-400">Official stand names, gates &amp; IPL prices</p>
+          </div>
+          <input id="standSearch" type="text" placeholder="Filter stand..." class="bg-slate-950 text-white border border-slate-700 rounded-md px-2.5 py-1 text-xs w-32" />
+        </div>
+        <div id="standList" class="max-h-80 overflow-y-auto thin-scroll space-y-1.5 pr-1"></div>
+      </section>
+
+      <!-- Block & Row Seat Picker -->
+      <section class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div id="standHeader" class="border-b border-slate-800 pb-2.5 space-y-1"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="blockTabs" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-1 text-xs">
+            <span class="text-slate-400">Auto-pick:</span>
+            <button data-pick="1" class="auto-pick px-2 py-1 rounded border border-slate-700 hover:bg-slate-800">1</button>
+            <button data-pick="2" class="auto-pick px-2 py-1 rounded border border-slate-700 hover:bg-slate-800">2</button>
+            <button data-pick="4" class="auto-pick px-2 py-1 rounded border border-slate-700 hover:bg-slate-800">4</button>
+          </div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto thin-scroll">
+          <div class="text-center text-xs font-semibold text-emerald-400 mb-2">▼ PLAYING GROUND &amp; PITCH DIRECTION ▼</div>
+          <div id="seatGrid" class="space-y-1.5 min-w-[360px]"></div>
+        </div>
+        <div id="seatInspector" class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-400">
+          Hover or click any seat (in 4D view or grid) to inspect pricing &amp; sit in it.
+        </div>
+      </section>
+
+      <!-- Booking Tray -->
+      <aside class="lg:col-span-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div>
+            <h2 class="text-sm font-bold text-white">Your Booking Tray</h2>
+            <p class="text-xs text-slate-400">Max 6 seats per booking</p>
+          </div>
+          <button id="clearCartBtn" class="text-xs text-slate-400 hover:text-white underline hidden">Clear</button>
+        </div>
+        <div id="cartItems" class="space-y-2 max-h-60 overflow-y-auto thin-scroll pr-1"></div>
+        <div id="cartSummary" class="border-t border-slate-800 pt-3 space-y-1.5 text-xs hidden">
+          <div class="flex justify-between text-slate-400"><span>Seat Subtotal</span><span id="sumSubtotal" class="font-mono tabular-nums">₹0</span></div>
+          <div class="flex justify-between text-slate-400"><span>Convenience Fee (4%)</span><span id="sumFee" class="font-mono tabular-nums">₹0</span></div>
+          <div class="flex justify-between text-slate-400"><span>GST (28%)</span><span id="sumGst" class="font-mono tabular-nums">₹0</span></div>
+          <div class="flex justify-between text-emerald-400 font-medium"><span>Namma Metro Pass</span><span>FREE</span></div>
+          <div class="flex justify-between text-sm font-bold text-white pt-2 border-t border-slate-800"><span>Total Payable</span><span id="sumTotal" class="font-mono tabular-nums">₹0</span></div>
+        </div>
+        <div class="space-y-2 pt-1">
+          <input id="buyerName" type="text" placeholder="Spectator Name (for M-Ticket)" class="w-full bg-slate-950 text-white border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+          <button id="checkoutBtn" disabled class="w-full py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-xs transition-colors">
+            Select Seats to Book M-Tickets
+          </button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- M-Ticket Modal -->
+  <div id="ticketModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 mb-1">VIRTUAL M-TICKET CONFIRMED</span>
+          <h3 id="modalMatchTitle" class="text-base font-bold text-white"></h3>
+          <p id="modalMatchMeta" class="text-xs text-slate-400"></p>
+        </div>
+        <button id="closeModalBtn" class="text-xs px-2.5 py-1 rounded border border-slate-700 hover:bg-slate-800 text-slate-200">Close</button>
+      </div>
+      <div id="modalTicketBody" class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xs text-slate-200"></div>
+      <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <svg id="qrSvg" viewBox="0 0 100 100" class="w-20 h-20 shrink-0 bg-white p-1.5 rounded-lg"></svg>
+        <div class="text-xs space-y-1 text-slate-200">
+          <div class="font-semibold">Digital Entry QR &amp; Metro Pass</div>
+          <div id="modalBookingId" class="font-mono text-slate-400"></div>
+          <div class="text-slate-400">Valid at your assigned Gate &amp; Namma Metro Purple Line.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STANDS = [
+      { id: 'N', name: 'Fan Terrace N (N Stand)', sponsor: 'RCB Official Fan Terrace', tier: 'mid', priceMin: 5324, priceMax: 5324, basePrice: 5324, gate: 'Gate 10', road: 'Cubbon Road', metro: 'Cubbon Park Metro', view: 'Behind Rahul Dravid End Sightscreen', ring: 'lower', a0: 335, a1: 385, blocks: ['N1', 'N2', 'N3'] },
+      { id: 'A', name: 'A Stand', sponsor: 'Sun Pharma / KEI A Stand', tier: 'budget', priceMin: 2300, priceMax: 3750, basePrice: 2800, gate: 'Gate 8', road: 'Cubbon Road', metro: 'Cubbon Park Metro', view: 'Fine Leg / Third Man Angle', ring: 'lower', a0: 25, a1: 70, blocks: ['A1', 'A2', 'A3'] },
+      { id: 'B', name: 'B Stand', sponsor: 'PUMA B Stand (Shantha Rangaswamy)', tier: 'budget', priceMin: 3300, priceMax: 3630, basePrice: 3450, gate: 'Gate 6', road: 'Cubbon Road', metro: 'Cubbon Park Metro', view: 'Square-of-Wicket Side View', ring: 'lower', a0: 70, a1: 115, blocks: ['B1', 'B2', 'B3'] },
+      { id: 'C', name: 'C Stand', sponsor: 'boAt C Stand', tier: 'budget', priceMin: 3300, priceMax: 3630, basePrice: 3500, gate: 'Gate 12', road: 'Link / Cubbon Road', metro: 'MG Road Metro', view: 'Deep Mid-Wicket / Long-On View', ring: 'lower', a0: 115, a1: 160, blocks: ['C1', 'C2', 'C3'] },
+      { id: 'P2', name: 'GR Vishwanath Stand (P2)', sponsor: 'Qatar Airways Corporate Box', tier: 'vip', priceMin: 42000, priceMax: 65800, basePrice: 48000, gate: 'Gate 1', road: 'Queens Road', metro: 'MG Road Metro', view: 'Straight Over Anil Kumble End', ring: 'lower', a0: 160, a1: 200, blocks: ['P2-West', 'P2-Center', 'P2-East'] },
+      { id: 'P1', name: 'Javagal Srinath Stand (P1 Annexe)', sponsor: 'P1 Pavilion Annexe', tier: 'mid', priceMin: 6000, priceMax: 6655, basePrice: 6300, gate: 'Gate 2', road: 'Queens Road', metro: 'MG Road Metro', view: 'Pavilion End Beside Dugout', ring: 'lower', a0: 200, a1: 240, blocks: ['P1-A', 'P1-B', 'P1-C'] },
+      { id: 'D', name: 'D Corporate Stand', sponsor: 'ConfirmTkt / Hindware D Stand', tier: 'budget', priceMin: 3300, priceMax: 4000, basePrice: 3630, gate: 'Gate 15', road: 'MG / Queens Road', metro: 'MG Road Metro', view: 'Point / Cover Side View', ring: 'lower', a0: 240, a1: 285, blocks: ['D1', 'D2', 'D3'] },
+      { id: 'E', name: 'E Stand (E1–E17)', sponsor: 'E Executive / General Block', tier: 'budget', priceMin: 3300, priceMax: 4500, basePrice: 3400, gate: 'Gate 18', road: 'Queens Road', metro: 'Cubbon Park Metro', view: 'Third Man / Deep Cover Angle', ring: 'lower', a0: 285, a1: 335, blocks: ['E1-E6', 'E7-E11', 'E12-E17'] },
+      { id: 'H', name: 'H Upper Stand', sponsor: 'ConfirmTkt H Upper', tier: 'budget', priceMin: 3300, priceMax: 3300, basePrice: 3300, gate: 'Gate 11', road: 'Cubbon Road', metro: 'Cubbon Park Metro', view: 'Elevated Straight Rahul Dravid End', ring: 'upper', a0: 335, a1: 385, blocks: ['H-Upper-1', 'H-Upper-2', 'H-Upper-3'] },
+      { id: 'GT', name: 'Grand Terrace (GT Annexe)', sponsor: 'GT Hospitality Terrace', tier: 'mid', priceMin: 4400, priceMax: 10000, basePrice: 6800, gate: 'Gate 9', road: 'Cubbon Road', metro: 'Cubbon Park Metro', view: 'Elevated North-East Terrace', ring: 'upper', a0: 25, a1: 80, blocks: ['GT-1', 'GT-2', 'GT-Main'] },
+      { id: 'RD', name: 'Rahul Dravid Platinum Lounge', sponsor: 'Platinum Lower Hospitality', tier: 'mid', priceMin: 4000, priceMax: 5500, basePrice: 4400, gate: 'Gate 7', road: 'Cubbon Road', metro: 'Cubbon Park Metro', view: 'Elevated Square-of-Wicket Panorama', ring: 'upper', a0: 80, a1: 135, blocks: ['RD-1', 'RD-2', 'RD-3'] },
+      { id: 'BKT', name: 'Executive Lounge', sponsor: 'BKT Tyres Executive Lounge', tier: 'exec', priceMin: 10000, priceMax: 12000, basePrice: 11000, gate: 'Gate 14', road: 'MG Road Link', metro: 'MG Road Metro', view: 'Elevated Long-On Luxury Deck', ring: 'upper', a0: 135, a1: 175, blocks: ['Exec-A', 'Exec-B', 'Exec-C'] },
+      { id: 'BSC', name: 'BS Chandrashekhar Stand (P Terrace)', sponsor: 'Birla Estates P Terrace', tier: 'exec', priceMin: 11979, priceMax: 15000, basePrice: 13500, gate: 'Gate 3', road: 'Queens Road', metro: 'MG Road Metro', view: 'Elevated Straight Pavilion View', ring: 'upper', a0: 175, a1: 215, blocks: ['PT-1', 'PT-2', 'PT-3'] },
+      { id: 'SK', name: 'Syed Kirmani Stand (P Corporate)', sponsor: 'KEI Wires P Corporate', tier: 'vip', priceMin: 25000, priceMax: 26620, basePrice: 25800, gate: 'Gate 4', road: 'Queens Road', metro: 'MG Road Metro', view: 'Elevated Pavilion Corporate Suite', ring: 'upper', a0: 215, a1: 255, blocks: ['PCorp-1', 'PCorp-2', 'PCorp-3'] },
+      { id: 'P4', name: 'Venkatesh Prasad Stand (P4)', sponsor: 'P4 Corporate & Hospitality', tier: 'vip', priceMin: 6000, priceMax: 27000, basePrice: 21000, gate: 'Gate 5', road: 'Queens Road', metro: 'MG Road Metro', view: 'Elevated Cover-Point VIP Gallery', ring: 'upper', a0: 255, a1: 295, blocks: ['P4-Lower', 'P4-Corp', 'P4-Upper'] },
+      { id: 'DEL', name: 'Pavilion / Delhivery Terrace', sponsor: 'Delhivery Grand Terrace', tier: 'exec', priceMin: 11979, priceMax: 13500, basePrice: 11979, gate: 'Gate 19', road: 'Queens Road', metro: 'Cubbon Park Metro', view: 'Elevated North-West Balcony', ring: 'upper', a0: 295, a1: 335, blocks: ['DT-1', 'DT-2', 'DT-3'] }
+    ];
+
+    const MATCHES = [
+      { id: 'rcb-csk', title: 'RCB vs CSK — Southern Derby', date: 'Sat, 7:30 PM IST', demand: 1.25, soldRatio: 0.65 },
+      { id: 'rcb-mi',  title: 'RCB vs MI — Classic Rivalry', date: 'Sun, 7:30 PM IST', demand: 1.20, soldRatio: 0.58 },
+      { id: 'rcb-kkr', title: 'RCB vs KKR — Night Clash', date: 'Fri, 7:30 PM IST', demand: 1.10, soldRatio: 0.45 },
+      { id: 'rcb-pbks',title: 'RCB vs PBKS — Home Fixture', date: 'Wed, 7:30 PM IST', demand: 1.00, soldRatio: 0.32 }
+    ];
+
+    const TIER_META = {
+      budget: { label: 'Budget', color: '#10b981', pill: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+      mid:    { label: 'Mid-Tier', color: '#0ea5e9', pill: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
+      exec:   { label: 'Executive', color: '#f59e0b', pill: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+      vip:    { label: 'VIP Pavilion', color: '#e11d48', pill: 'bg-rose-500/15 text-rose-400 border-rose-500/30' }
+    };
+
+    const ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const SEATS_PER_ROW = 16;
+
+    const state = {
+      matchId: MATCHES[0].id, includeGst: false, searchQuery: '',
+      activeStandId: 'B', activeBlockIdx: 1, focusSeat: { rowIdx: 3, seatNum: 8 },
+      hoveredSeat3d: null, cart: [], cameraMode: 'stand',
+      matchHour: 19.5, autoPlay4D: false, animTick: 0
+    };
+
+    const ball = { active: false, t: 0, targetX: 70, targetY: 10, targetZ: 0, trail: [] };
+    const cam = { x: 75, y: 12.5, z: -20, yaw: -112 * Math.PI / 180, pitch: -0.22, fov: 66, tx: 75, ty: 12.5, tz: -20, tyaw: -112 * Math.PI / 180, tpitch: -0.22, tfov: 66, walkProgress: 0, walking: false };
+    const keysHeld = new Set();
+
+    function hashSeed(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
+    function getMatch() { return MATCHES.find(m => m.id === state.matchId) || MATCHES[0]; }
+    function getStand(id = state.activeStandId) { return STANDS.find(s => s.id === id) || STANDS[0]; }
+    function computeSeatPrice(stand, blockIdx, rowIdx, seatNum) {
+      const match = getMatch(), rowMult = [1.12, 1.06, 1.02, 1.00, 0.96, 0.92][rowIdx] || 1.0;
+      const isAisle = (seatNum === 1 || seatNum === 8 || seatNum === 9 || seatNum === 16);
+      return Math.round((stand.basePrice * match.demand * rowMult * (isAisle ? 1.04 : 1) * (blockIdx === 1 ? 1.03 : 1)) / 10) * 10;
+    }
+    function isSeatSold(standId, block, row, seatNum) {
+      const match = getMatch();
+      return hashSeed(`${match.id}|${standId}|${block}|${row}|${seatNum}`) < (match.soldRatio + (row === 'A' ? 0.10 : row === 'B' ? 0.05 : -0.04));
+    }
+    function formatINR(amount, applyGst = state.includeGst) {
+      const val = applyGst ? Math.round(amount * 1.28) : Math.round(amount);
+      return '₹' + val.toLocaleString('en-IN');
+    }
+
+    function standToWorldPos(stand, blockIdx, rowIdx, seatNum) {
+      const span = stand.a1 - stand.a0 - 4.8, blkSpan = span / stand.blocks.length;
+      const aisleShift = seatNum >= 9 ? 0.45 : -0.45;
+      const angleDeg = stand.a0 + 2.4 + blockIdx * blkSpan + ((seatNum - 0.5 + aisleShift * 0.4) / SEATS_PER_ROW) * blkSpan;
+      const rad = angleDeg * Math.PI / 180, isUpper = stand.ring === 'upper';
+      const rx = (isUpper ? 86.5 : 71.2) + rowIdx * 2.2, rz = rx + 8;
+      const y = (isUpper ? 14.5 : 3.0) + rowIdx * (isUpper ? 1.55 : 1.38);
+      return { x: Math.sin(rad) * rx, y, z: -Math.cos(rad) * rz };
+    }
+
+    function formatTime(hr) {
+      const h24 = Math.floor(hr), mins = Math.round((hr - h24) * 60) % 60;
+      return `${h24 > 12 ? h24 - 12 : h24}:${mins < 10 ? '0' : ''}${mins} ${h24 >= 12 ? 'PM' : 'AM'}`;
+    }
+
+    function updateTimeUI() {
+      document.getElementById('timeLabel').textContent = formatTime(state.matchHour);
+      const st = getStand(), mid = ((st.a0 + st.a1) / 2) % 360, badge = document.getElementById('shadeBadge');
+      if (state.matchHour >= 18.4) {
+        badge.textContent = 'Floodlit Night';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-medium border bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shrink-0';
+      } else if (mid >= 180 || st.ring === 'upper') {
+        badge.textContent = 'Shaded Stand';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-medium border bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shrink-0';
+      } else {
+        badge.textContent = 'Direct West Sun';
+        badge.className = 'px-2.5 py-0.5 rounded-full font-medium border bg-amber-500/20 text-amber-300 border-amber-500/40 shrink-0';
+      }
+    }
+
+    function launchSixBall() {
+      const st = getStand(), p = standToWorldPos(st, state.activeBlockIdx, 2, 8);
+      ball.active = true; ball.t = 0; ball.trail = [];
+      ball.targetX = p.x * 0.94; ball.targetY = p.y + 1.5; ball.targetZ = p.z * 0.94;
+    }
+
+    function setCameraToStandGallery(standId = state.activeStandId) {
+      state.cameraMode = 'stand'; cam.walking = false;
+      const stand = getStand(standId), camPos = standToWorldPos(stand, 0, 5, 2), tgt = standToWorldPos(stand, 1, 1, 12);
+      cam.tx = camPos.x; cam.ty = camPos.y + 2.4; cam.tz = camPos.z;
+      const dx = tgt.x * 0.58 - cam.tx, dy = tgt.y * 0.35 - cam.ty, dz = tgt.z * 0.58 - cam.tz;
+      cam.tyaw = Math.atan2(dx, -dz); cam.tpitch = Math.atan2(dy, Math.hypot(dx, dz)); cam.tfov = 68;
+      updateCameraHud();
+    }
+
+    function setCameraToSeat(standId = state.activeStandId, blockIdx = state.activeBlockIdx, rowIdx = state.focusSeat.rowIdx, seatNum = state.focusSeat.seatNum) {
+      state.cameraMode = 'seat'; cam.walking = false;
+      state.activeStandId = standId;
+      state.activeBlockIdx = blockIdx;
+      state.focusSeat = { rowIdx, seatNum };
+      const stand = getStand(standId);
+      const pos = standToWorldPos(stand, blockIdx, rowIdx, seatNum);
+      // Position slightly back against backrest & slightly higher so front rows + railing stay inside lower viewport
+      const rad = Math.atan2(pos.x, -pos.z);
+      cam.tx = pos.x + Math.sin(rad) * 0.6;
+      cam.ty = pos.y + 1.45;
+      cam.tz = pos.z - Math.cos(rad) * 0.6;
+      // Look toward the pitch with a comfortable downward tilt so front rows + boundary + pitch all appear
+      const dx = -cam.tx, dz = -cam.tz;
+      cam.tyaw = Math.atan2(dx, -dz);
+      cam.tpitch = -0.24; // ~ -13.8 deg: shows front seatbacks in lower third & pitch/stands in upper two-thirds
+      cam.tfov = 78;
+      updateCameraHud();
+    }
+
+    function sitInLastOrFocusSeat() {
+      if (state.cart.length > 0) {
+        const last = state.cart[state.cart.length - 1];
+        const st = getStand(last.standId);
+        const bIdx = Math.max(0, st.blocks.indexOf(last.block));
+        const rIdx = Math.max(0, ROWS.indexOf(last.row));
+        setCameraToSeat(last.standId, bIdx, rIdx, last.seatNum);
+        document.getElementById('standSelect').value = last.standId;
+        renderBowlSvg(); renderStandList(); renderSeatGrid();
+      } else {
+        setCameraToSeat();
+      }
+    }
+
+    function setCameraToGround(targetStandId = state.activeStandId) {
+      state.cameraMode = 'ground'; cam.walking = false;
+      const stand = getStand(targetStandId), midRad = ((stand.a0 + stand.a1) / 2) * Math.PI / 180;
+      cam.tx = -Math.sin(midRad) * 18; cam.tz = Math.cos(midRad) * 18; cam.ty = 2.0;
+      cam.tyaw = midRad; cam.tpitch = stand.ring === 'upper' ? 0.17 : 0.09; cam.tfov = 54;
+      updateCameraHud();
+    }
+
+    function startGateWalkIn() {
+      const stand = getStand(); state.cameraMode = 'enter'; cam.walkProgress = 0; cam.walking = true;
+      const rad = ((stand.a0 + stand.a1) / 2) * Math.PI / 180, sr = stand.ring === 'upper' ? 114 : 98;
+      cam.x = Math.sin(rad) * sr; cam.z = -Math.cos(rad) * (sr + 8); cam.y = stand.ring === 'upper' ? 17.5 : 5.5;
+      cam.yaw = Math.atan2(-cam.x, cam.z); cam.pitch = -0.10; cam.fov = 70;
+      updateCameraHud();
+    }
+
+    function updateCameraHud() {
+      const stand = getStand(), blockName = stand.blocks[state.activeBlockIdx] || stand.blocks[0], rowLabel = ROWS[state.focusSeat.rowIdx];
+      document.getElementById('gateBanner').textContent = `${stand.gate} (${stand.road}) • ${stand.name}`;
+      document.querySelectorAll('.cam-mode-btn').forEach(b => {
+        b.className = 'cam-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 hover:bg-slate-800 transition-colors';
+      });
+      const activeCls = 'cam-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white border border-red-500 transition-colors';
+      const badge = document.getElementById('camModeBadge'), hud = document.getElementById('sightlineHud');
+      if (state.cameraMode === 'stand') {
+        document.getElementById('modeStandBtn').className = activeCls;
+        badge.textContent = `4D Stand + Pitch (${stand.id})`; hud.textContent = 'Sculpted 3D chairs + 4D sun/floodlight simulation';
+      } else if (state.cameraMode === 'seat') {
+        document.getElementById('modeSeatBtn').className = activeCls;
+        badge.textContent = `Seated: ${stand.id} (${blockName}) Row ${rowLabel}-${state.focusSeat.seatNum}`;
+        hud.textContent = `First-person sightline over front rows • ${stand.view}`;
+      } else if (state.cameraMode === 'ground') {
+        document.getElementById('modeGroundBtn').className = activeCls;
+        badge.textContent = 'From Playing Ground'; hud.textContent = 'Standing on the turf looking up at tiered stands & seats';
+      } else {
+        document.getElementById('modeEnterBtn').className = activeCls;
+        badge.textContent = `Entering ${stand.gate}`; hud.textContent = `Walking through ${stand.road} concourse tunnel...`;
+      }
+      updateTimeUI();
+    }
+
+    // 2D Interactive Bowl SVG Map
+    function polarToEllipse(cx, cy, rx, ry, angleDeg) {
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      return { x: cx + rx * Math.cos(rad), y: cy + ry * Math.sin(rad) };
+    }
+    function describeAnnularSector(cx, cy, rxIn, ryIn, rxOut, ryOut, a0, a1) {
+      const p1 = polarToEllipse(cx, cy, rxOut, ryOut, a0), p2 = polarToEllipse(cx, cy, rxOut, ryOut, a1);
+      const p3 = polarToEllipse(cx, cy, rxIn, ryIn, a1), p4 = polarToEllipse(cx, cy, rxIn, ryIn, a0);
+      const large = (a1 - a0) > 180 ? 1 : 0;
+      return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${rxOut} ${ryOut} 0 ${large} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)} A ${rxIn} ${ryIn} 0 ${large} 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)} Z`;
+    }
+    function renderBowlSvg() {
+      const layer = document.getElementById('bowlStandsLayer');
+      layer.innerHTML = '';
+      STANDS.forEach(stand => {
+        const up = stand.ring === 'upper', rxI = up ? 240 : 172, ryI = up ? 208 : 146, rxO = up ? 296 : 232, ryO = up ? 258 : 200;
+        const d = describeAnnularSector(350, 320, rxI, ryI, rxO, ryO, stand.a0 + 1.4, stand.a1 - 1.4);
+        const midPos = polarToEllipse(350, 320, (rxI + rxO) / 2, (ryI + ryO) / 2, (stand.a0 + stand.a1) / 2);
+        const active = stand.id === state.activeStandId;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', TIER_META[stand.tier].color);
+        path.setAttribute('fill-opacity', active ? '0.95' : '0.68');
+        path.setAttribute('stroke', active ? '#ffffff' : 'rgba(255,255,255,0.45)');
+        path.setAttribute('stroke-width', active ? '2.5' : '1');
+        path.setAttribute('class', `stand-shape ${active ? 'active' : ''}`);
+        path.addEventListener('click', () => {
+          state.activeStandId = stand.id; state.activeBlockIdx = 1;
+          document.getElementById('standSelect').value = stand.id;
+          setCameraToStandGallery(stand.id);
+          renderBowlSvg(); renderStandList(); renderSeatGrid();
+        });
+        const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        lbl.setAttribute('x', midPos.x.toFixed(1)); lbl.setAttribute('y', (midPos.y + 4).toFixed(1));
+        lbl.setAttribute('text-anchor', 'middle'); lbl.setAttribute('fill', '#ffffff');
+        lbl.setAttribute('font-size', '12'); lbl.setAttribute('font-weight', '700'); lbl.setAttribute('pointer-events', 'none');
+        lbl.textContent = stand.id;
+        layer.appendChild(path); layer.appendChild(lbl);
+      });
+    }
+
+    const canvas = document.getElementById('stadium4dCanvas'), ctx = canvas.getContext('2d');
+    let projectedSeats = [];
+    function resizeCanvas() {
+      const r = canvas.parentElement.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(320, Math.floor(r.width * dpr)); canvas.height = Math.max(260, Math.floor(r.height * dpr));
+    }
+    function shortestAngleDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+    function projectPoint(wx, wy, wz, w, h) {
+      const dx = wx - cam.x, dy = wy - cam.y, dz = wz - cam.z;
+      const sY = Math.sin(cam.yaw), cY = Math.cos(cam.yaw), rx = dx * cY + dz * sY, rz = dx * sY - dz * cY;
+      const sP = Math.sin(cam.pitch), cP = Math.cos(cam.pitch), ry = dy * cP - rz * sP, depth = dy * sP + rz * cP;
+      if (depth <= 0.45) return null;
+      const f = (h * 0.5) / Math.tan((cam.fov * Math.PI / 180) * 0.5);
+      return { sx: w * 0.5 + (rx / depth) * f, sy: h * 0.5 - (ry / depth) * f, depth, scale: f / depth };
+    }
+    function drawPoly3D(pts, fill, stroke = null, lw = 1) {
+      const w = canvas.width, h = canvas.height, proj = [];
+      for (const p of pts) { const pr = projectPoint(p[0], p[1], p[2], w, h); if (!pr) return; proj.push(pr); }
+      ctx.beginPath(); ctx.moveTo(proj[0].sx, proj[0].sy);
+      for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].sx, proj[i].sy);
+      ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function drawEllipse3D(rx, rz, y, seg, fill, stroke, lw = 1.5) {
+      const w = canvas.width, h = canvas.height; ctx.beginPath(); let st = false;
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2, pr = projectPoint(Math.sin(a) * rx, y, -Math.cos(a) * rz, w, h);
+        if (!pr) { st = false; continue; } if (!st) { ctx.moveTo(pr.sx, pr.sy); st = true; } else ctx.lineTo(pr.sx, pr.sy);
+      }
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+    function lerpRGB(c1, c2, t) {
+      const c = Math.max(0, Math.min(1, t));
+      return `rgb(${Math.round(c1[0] + (c2[0] - c1[0]) * c)},${Math.round(c1[1] + (c2[1] - c1[1]) * c)},${Math.round(c1[2] + (c2[2] - c1[2]) * c)})`;
+    }
+    function drawBucketSeat(pr, seatW, seatH, fillMain, fillBack, isSelected, isHovered, dpr) {
+      const x = pr.sx, y = pr.sy;
+      if (seatW < 5.5 * dpr) {
+        ctx.fillStyle = fillMain; ctx.fillRect(x - seatW / 2, y - seatH / 2, seatW, seatH);
+        if (isSelected || isHovered) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * dpr; ctx.strokeRect(x - seatW / 2 - 1, y - seatH / 2 - 1, seatW + 2, seatH + 2); }
+        return;
+      }
+      const bw = seatW * 0.94, bh = seatH * 0.78, ch = seatH * 0.44;
+      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(x - bw * 0.44, y + ch * 0.1, bw * 0.88, ch * 0.95);
+      ctx.fillStyle = fillBack; ctx.beginPath(); ctx.roundRect(x - bw / 2, y - bh, bw, bh, [4 * dpr, 4 * dpr, 1 * dpr, 1 * dpr]); ctx.fill();
+      ctx.fillStyle = fillMain; ctx.beginPath(); ctx.roundRect(x - bw * 0.54, y - ch * 0.22, bw * 1.08, ch, 2.5 * dpr); ctx.fill();
+      if (seatW > 14 * dpr) {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(x - bw * 0.57, y - bh * 0.42, bw * 0.11, bh * 0.52); ctx.fillRect(x + bw * 0.46, y - bh * 0.42, bw * 0.11, bh * 0.52);
+      }
+      ctx.strokeStyle = (isSelected || isHovered) ? '#ffffff' : 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = (isSelected || isHovered) ? 2.2 * dpr : 0.9 * dpr; ctx.stroke();
+    }
+
+    function handleKeyboardWalk() {
+      const sp = 0.55, ts = 0.025; let mv = false;
+      const fx = Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = Math.sin(cam.yaw);
+      if (keysHeld.has('KeyW') || keysHeld.has('ArrowUp')) { cam.tx += fx * sp; cam.tz += fz * sp; mv = true; }
+      if (keysHeld.has('KeyS') || keysHeld.has('ArrowDown')) { cam.tx -= fx * sp; cam.tz -= fz * sp; mv = true; }
+      if (keysHeld.has('KeyD')) { cam.tx += rx * sp; cam.tz += rz * sp; mv = true; }
+      if (keysHeld.has('KeyA')) { cam.tx -= rx * sp; cam.tz -= rz * sp; mv = true; }
+      if (keysHeld.has('ArrowLeft')) cam.tyaw -= ts;
+      if (keysHeld.has('ArrowRight')) cam.tyaw += ts;
+      if (mv) { const r = Math.hypot(cam.tx, cam.tz); if (r > 102) { cam.tx = (cam.tx / r) * 102; cam.tz = (cam.tz / r) * 102; } }
+    }
+
+    function render4DFrame() {
+      state.animTick += 0.035;
+      if (state.autoPlay4D) {
+        state.matchHour += 0.015;
+        if (state.matchHour > 22.5) state.matchHour = 15.5;
+        document.getElementById('timeSlider').value = state.matchHour.toFixed(2);
+        updateTimeUI();
+      }
+      handleKeyboardWalk();
+      const w = canvas.width, h = canvas.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      if (cam.walking && state.cameraMode === 'enter') {
+        cam.walkProgress = Math.min(1, cam.walkProgress + 0.007);
+        const stand = getStand(), rad = ((stand.a0 + stand.a1) / 2) * Math.PI / 180, sr = stand.ring === 'upper' ? 114 : 98;
+        const ease = 1 - Math.pow(1 - cam.walkProgress, 2.5), cr = sr + (32 - sr) * ease;
+        cam.x = Math.sin(rad) * cr; cam.z = -Math.cos(rad) * (cr + 6 * (1 - ease));
+        cam.y = (stand.ring === 'upper' ? 17.5 : 5.5) * (1 - ease) + 2.4 * ease;
+        cam.yaw = Math.atan2(-cam.x, cam.z); cam.pitch = -0.10 * (1 - ease) + 0.04 * ease;
+        if (cam.walkProgress >= 1) { cam.walking = false; setCameraToStandGallery(stand.id); }
+      } else {
+        cam.x += (cam.tx - cam.x) * 0.14; cam.y += (cam.ty - cam.y) * 0.14; cam.z += (cam.tz - cam.z) * 0.14;
+        cam.yaw += shortestAngleDiff(cam.yaw, cam.tyaw) * 0.16; cam.pitch += (cam.tpitch - cam.pitch) * 0.16; cam.fov += (cam.tfov - cam.fov) * 0.16;
+      }
+
+      const sunsetT = Math.max(0, Math.min(1, (state.matchHour - 17.0) / 1.6));
+      const nightT = Math.max(0, Math.min(1, (state.matchHour - 18.0) / 1.0));
+      const floodOn = nightT > 0.25;
+
+      const fProj = (h * 0.5) / Math.tan((cam.fov * Math.PI / 180) * 0.5), hy = h * 0.5 + Math.tan(cam.pitch) * fProj;
+      const sg = ctx.createLinearGradient(0, 0, 0, Math.max(10, hy));
+      sg.addColorStop(0, lerpRGB([14, 116, 204], [5, 8, 22], nightT));
+      sg.addColorStop(1, state.matchHour < 18.2 ? lerpRGB([125, 211, 252], [251, 146, 60], sunsetT) : lerpRGB([251, 146, 60], [30, 41, 59], (state.matchHour - 18.2) / 1.0));
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+
+      const turfBase = lerpRGB([22, 163, 74], [20, 83, 45], nightT);
+      const gg = ctx.createLinearGradient(0, Math.max(0, hy), 0, h);
+      gg.addColorStop(0, turfBase); gg.addColorStop(1, '#15803d');
+      ctx.fillStyle = gg; ctx.fillRect(0, Math.max(0, hy), w, h);
+
+      drawEllipse3D(66.5, 74.5, 0, 54, '#0f172a', '#ef4444', 3 * dpr);
+      drawEllipse3D(64.5, 72.5, 0.01, 54, turfBase, null);
+      for (let zb = -66; zb < 66; zb += 11) {
+        const x1 = Math.sqrt(Math.max(0, 1 - Math.pow(zb / 72, 2))) * 63.5, x2 = Math.sqrt(Math.max(0, 1 - Math.pow((zb + 5.5) / 72, 2))) * 63.5;
+        if (x1 > 2 && x2 > 2) drawPoly3D([[-x1, 0.015, zb], [x1, 0.015, zb], [x2, 0.015, zb + 5.5], [-x2, 0.015, zb + 5.5]], 'rgba(134,239,172,0.18)');
+      }
+
+      if (nightT < 0.95) {
+        const sweep = Math.max(0, Math.min(1, (state.matchHour - 15.5) / 2.8));
+        drawPoly3D([[-64, 0.02, -60], [-62 + sweep * 124, 0.02, -60], [-62 + sweep * 124, 0.02, 60], [-64, 0.02, 60]], `rgba(15,23,42,${Math.max(0, (1 - nightT) * 0.34)})`);
+      }
+
+      drawEllipse3D(27, 30, 0.025, 40, null, 'rgba(255,255,255,0.78)', 1.8 * dpr);
+      const ledPhase = Math.floor(state.animTick * 2.5);
+      for (let deg = 0; deg < 360; deg += 18) {
+        const a0 = deg * Math.PI / 180, a1 = (deg + 17) * Math.PI / 180;
+        drawPoly3D([[Math.sin(a0) * 65.2, 0.05, -Math.cos(a0) * 73.2], [Math.sin(a1) * 65.2, 0.05, -Math.cos(a1) * 73.2], [Math.sin(a1) * 65.2, 1.05, -Math.cos(a1) * 73.2], [Math.sin(a0) * 65.2, 1.05, -Math.cos(a0) * 73.2]], ((deg / 18 + ledPhase) % 3 === 0) ? '#dc2626' : '#0f172a', '#fbbf24', 0.8 * dpr);
+      }
+
+      drawPoly3D([[-1.52, 0.04, -10.5], [1.52, 0.04, -10.5], [1.52, 0.04, 10.5], [-1.52, 0.04, 10.5]], '#d6b47e', '#f5f5f4', 1.2 * dpr);
+      [-10.0, 10.0].forEach(sz => [-0.11, 0, 0.11].forEach(sx => {
+        const pB = projectPoint(sx, 0.05, sz, w, h), pT = projectPoint(sx, 0.78, sz, w, h);
+        if (pB && pT) { ctx.beginPath(); ctx.moveTo(pB.sx, pB.sy); ctx.lineTo(pT.sx, pT.sy); ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1.8, 2.5 * dpr); ctx.stroke(); }
+      }));
+
+      const standDrawables = [], newProjectedSeats = [];
+      [42, 138, 222, 318].forEach(deg => {
+        const rad = deg * Math.PI / 180, fx = Math.sin(rad) * 108, fz = -Math.cos(rad) * 116;
+        const base = projectPoint(fx, 0, fz, w, h), top = projectPoint(fx, 41, fz, w, h), target = projectPoint(0, 0, 0, w, h);
+        if (base && top) {
+          standDrawables.push({
+            depth: base.depth,
+            draw: () => {
+              ctx.beginPath(); ctx.moveTo(base.sx, base.sy); ctx.lineTo(top.sx, top.sy); ctx.strokeStyle = '#64748b'; ctx.lineWidth = Math.max(2.5, 4.5 * dpr); ctx.stroke();
+              if (floodOn && target) {
+                const bg = ctx.createLinearGradient(top.sx, top.sy, target.sx, target.sy);
+                bg.addColorStop(0, `rgba(254, 249, 195, ${0.18 * nightT})`); bg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(top.sx - 10 * dpr, top.sy); ctx.lineTo(top.sx + 10 * dpr, top.sy); ctx.lineTo(target.sx + 80 * dpr, target.sy); ctx.lineTo(target.sx - 80 * dpr, target.sy); ctx.closePath(); ctx.fill();
+              }
+              const hw = Math.max(16, top.scale * 6.0), hh = Math.max(9, top.scale * 3.4);
+              ctx.fillStyle = floodOn ? '#fefce8' : '#cbd5e1'; ctx.fillRect(top.sx - hw / 2, top.sy - hh / 2, hw, hh);
+            }
+          });
+        }
+      });
+
+      STANDS.forEach(stand => {
+        const isUpper = stand.ring === 'upper', isActiveStand = stand.id === state.activeStandId;
+        const rIn = isUpper ? 86 : 70, rOut = isUpper ? 100.5 : 84.5, yIn = isUpper ? 13.8 : 2.1, yOut = isUpper ? 23.6 : 10.6;
+        for (let seg = 0; seg < 3; seg++) {
+          const sa = (stand.a0 + (stand.a1 - stand.a0) * (seg / 3)) * Math.PI / 180, sb = (stand.a0 + (stand.a1 - stand.a0) * ((seg + 1) / 3)) * Math.PI / 180, midA = (sa + sb) / 2;
+          // Draw row-by-row stepped concrete tiers so nearby steps never vanish behind camera
+          for (let rStep = 0; rStep < 6; rStep++) {
+            const rr0 = rIn + (rOut - rIn) * (rStep / 6);
+            const rr1 = rIn + (rOut - rIn) * ((rStep + 1) / 6);
+            const yy0 = yIn + (yOut - yIn) * (rStep / 6);
+            const yy1 = yIn + (yOut - yIn) * ((rStep + 1) / 6);
+            const stepPos = projectPoint(Math.sin(midA) * ((rr0 + rr1) / 2), (yy0 + yy1) / 2, -Math.cos(midA) * (((rr0 + rr1) / 2) + 8), w, h);
+            if (stepPos) {
+              standDrawables.push({
+                depth: stepPos.depth + 3.0,
+                draw: () => drawPoly3D(
+                  [[Math.sin(sa) * rr0, yy0, -Math.cos(sa) * (rr0 + 8)], [Math.sin(sb) * rr0, yy0, -Math.cos(sb) * (rr0 + 8)], [Math.sin(sb) * rr1, yy1, -Math.cos(sb) * (rr1 + 8)], [Math.sin(sa) * rr1, yy1, -Math.cos(sa) * (rr1 + 8)]],
+                  isActiveStand ? 'rgba(51,65,85,0.94)' : 'rgba(30,41,59,0.88)',
+                  isActiveStand ? 'rgba(248,113,113,0.45)' : 'rgba(148,163,184,0.28)',
+                  1.0 * dpr
+                )
+              });
+            }
+          }
+          const midPos = projectPoint(Math.sin(midA) * rIn, yIn, -Math.cos(midA) * (rIn + 8), w, h);
+          if (midPos) {
+            // Front concrete & steel safety railing in front of Row A
+            standDrawables.push({
+              depth: midPos.depth + 1.5,
+              draw: () => drawPoly3D(
+                [[Math.sin(sa) * rIn, yIn, -Math.cos(sa) * (rIn + 8)], [Math.sin(sb) * rIn, yIn, -Math.cos(sb) * (rIn + 8)], [Math.sin(sb) * rIn, yIn + 1.05, -Math.cos(sb) * (rIn + 8)], [Math.sin(sa) * rIn, yIn + 1.05, -Math.cos(sa) * (rIn + 8)]],
+                'rgba(148,163,184,0.16)', 'rgba(226,232,240,0.65)', 1.3 * dpr
+              )
+            });
+            if (isUpper) {
+              const rRI = 82.5, rRO = 105, yR = 26.8;
+              standDrawables.push({ depth: midPos.depth + 1.2, draw: () => drawPoly3D([[Math.sin(sa) * rRI, yR, -Math.cos(sa) * (rRI + 8)], [Math.sin(sb) * rRI, yR, -Math.cos(sb) * (rRI + 8)], [Math.sin(sb) * rRO, yR + 1.4, -Math.cos(sb) * (rRO + 8)], [Math.sin(sa) * rRO, yR + 1.4, -Math.cos(sa) * (rRO + 8)]], 'rgba(15,23,42,0.9)', 'rgba(226,232,240,0.4)', 1.1 * dpr) });
+            }
+          }
+        }
+        stand.blocks.forEach((blkName, bIdx) => ROWS.forEach((rowLabel, rIdx) => {
+          for (let sNum = 1; sNum <= SEATS_PER_ROW; sNum++) {
+            const pos = standToWorldPos(stand, bIdx, rIdx, sNum), pr = projectPoint(pos.x, pos.y, pos.z, w, h);
+            if (!pr || pr.sx < -36 || pr.sx > w + 36 || pr.sy < -36 || pr.sy > h + 36) continue;
+            const key = `${stand.id}|${blkName}|${rowLabel}|${sNum}`, sold = isSeatSold(stand.id, blkName, rowLabel, sNum), selected = state.cart.some(c => c.key === key), isHovered = state.hoveredSeat3d && state.hoveredSeat3d.key === key;
+            const seatW = Math.max(3.5 * dpr, Math.min(48 * dpr, pr.scale * 0.96)), seatH = Math.max(3.5 * dpr, Math.min(46 * dpr, pr.scale * 0.92));
+            newProjectedSeats.push({ key, stand, blockIdx: bIdx, block: blkName, row: rowLabel, rowIdx: rIdx, seatNum: sNum, sold, selected, price: computeSeatPrice(stand, bIdx, rIdx, sNum), sx: pr.sx, sy: pr.sy, w: seatW, h: seatH, depth: pr.depth });
+            standDrawables.push({
+              depth: pr.depth,
+              draw: () => {
+                let fm = '#34d399', fb = '#059669';
+                if (sold) { fm = 'rgba(100,116,139,0.65)'; fb = 'rgba(71,85,105,0.65)'; }
+                else if (selected) { fm = '#ef4444'; fb = '#b91c1c'; }
+                else if (rIdx <= 1) { fm = '#fbbf24'; fb = '#d97706'; }
+                drawBucketSeat(pr, seatW, seatH, fm, fb, selected, isHovered, dpr);
+              }
+            });
+          }
+        }));
+      });
+
+      if (ball.active) {
+        ball.t += 0.014;
+        if (ball.t > 1.18) ball.active = false;
+        else {
+          const u = Math.min(1, ball.t), bx = ball.targetX * u, bz = 8 + (ball.targetZ - 8) * u, by = 1.0 * (1 - u) + ball.targetY * u + 26 * Math.sin(u * Math.PI);
+          ball.trail.push([bx, by, bz]); if (ball.trail.length > 24) ball.trail.shift();
+          const bp = projectPoint(bx, by, bz, w, h);
+          if (bp) standDrawables.push({
+            depth: bp.depth - 0.5,
+            draw: () => {
+              ctx.beginPath(); let st = false;
+              for (const pt of ball.trail) { const tp = projectPoint(pt[0], pt[1], pt[2], w, h); if (!tp) continue; if (!st) { ctx.moveTo(tp.sx, tp.sy); st = true; } else ctx.lineTo(tp.sx, tp.sy); }
+              ctx.strokeStyle = 'rgba(250,204,21,0.85)'; ctx.lineWidth = 3 * dpr; ctx.stroke();
+              ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bp.sx, bp.sy, Math.max(4 * dpr, bp.scale * 0.55), 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+            }
+          });
+        }
+      }
+
+      standDrawables.sort((a, b) => b.depth - a.depth);
+      for (const item of standDrawables) item.draw();
+
+      if (state.cameraMode === 'enter' && cam.walkProgress < 0.42) {
+        const p = cam.walkProgress / 0.42, alpha = 1 - p;
+        ctx.fillStyle = `rgba(15,23,42,${alpha * 0.94})`;
+        ctx.fillRect(0, 0, w * 0.28 * (1 - p), h); ctx.fillRect(w - w * 0.28 * (1 - p), 0, w * 0.28 * (1 - p), h);
+        ctx.fillRect(0, 0, w, h * 0.24 * (1 - p));
+      }
+
+      // First-Person Seated Foreground Frame (Left/Right Armrests & Cushion Edge)
+      if (state.cameraMode === 'seat') {
+        const armW = w * 0.09, armH = h * 0.14;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.lineWidth = 1.5 * dpr;
+        // Left armrest
+        ctx.beginPath(); ctx.roundRect(-4 * dpr, h - armH, armW, armH + 4 * dpr, 10 * dpr); ctx.fill(); ctx.stroke();
+        // Right armrest
+        ctx.beginPath(); ctx.roundRect(w - armW + 4 * dpr, h - armH, armW, armH + 4 * dpr, 10 * dpr); ctx.fill(); ctx.stroke();
+        // Front cushion lip
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.85)';
+        ctx.fillRect(armW - 2 * dpr, h - 18 * dpr, w - armW * 2 + 4 * dpr, 22 * dpr);
+      }
+
+      newProjectedSeats.sort((a, b) => a.depth - b.depth);
+      projectedSeats = newProjectedSeats;
+      const cone = document.getElementById('radarCamCone'), cx = 55 + (cam.x / 115) * 44, cy = 55 + (cam.z / 120) * 44, len = 18;
+      cone.innerHTML = `<polygon points="${cx.toFixed(1)},${cy.toFixed(1)} ${(cx + Math.sin(cam.yaw - 0.35) * len).toFixed(1)},${(cy - Math.cos(cam.yaw - 0.35) * len).toFixed(1)} ${(cx + Math.sin(cam.yaw + 0.35) * len).toFixed(1)},${(cy - Math.cos(cam.yaw + 0.35) * len).toFixed(1)}" fill="rgba(239,68,68,0.45)" /><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.5" fill="#ef4444" stroke="#ffffff" stroke-width="1" />`;
+      requestAnimationFrame(render4DFrame);
+    }
+
+    function findHitSeat(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mx = (clientX - rect.left) * dpr, my = (clientY - rect.top) * dpr;
+      return projectedSeats.find(s => mx >= s.sx - s.w * 0.7 && mx <= s.sx + s.w * 0.7 && my >= s.sy - s.h * 0.9 && my <= s.sy + s.h * 0.7) || null;
+    }
+
+    let isDragging = false, dragMoved = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', e => { isDragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; cam.walking = false; });
+    window.addEventListener('pointermove', e => {
+      if (isDragging) {
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+        cam.tyaw -= dx * 0.0055; cam.tpitch = Math.max(-0.68, Math.min(0.68, cam.tpitch + dy * 0.0045));
+        lastX = e.clientX; lastY = e.clientY; return;
+      }
+      if (e.target === canvas) {
+        const hit = findHitSeat(e.clientX, e.clientY);
+        state.hoveredSeat3d = hit;
+        const hud = document.getElementById('canvasSeatHud');
+        if (hit) {
+          canvas.style.cursor = 'pointer'; hud.classList.remove('hidden');
+          hud.innerHTML = `<div class="font-bold text-white">${hit.stand.name} &bull; Block ${hit.block}</div><div>Row ${hit.row}, Seat ${hit.seatNum} &bull; <span class="${hit.sold ? 'text-rose-400' : 'text-emerald-400 font-semibold'}">${hit.sold ? 'SOLD OUT (Click to preview view)' : formatINR(hit.price) + ' (Click to select & sit)'}</span></div>`;
+        } else { canvas.style.cursor = 'grab'; hud.classList.add('hidden'); }
+      }
+    });
+    window.addEventListener('pointerup', e => {
+      if (isDragging && !dragMoved && e.target === canvas) {
+        const hit = findHitSeat(e.clientX, e.clientY);
+        if (hit) {
+          state.activeStandId = hit.stand.id; state.activeBlockIdx = hit.blockIdx; state.focusSeat = { rowIdx: hit.rowIdx, seatNum: hit.seatNum };
+          document.getElementById('standSelect').value = state.activeStandId;
+          if (!hit.sold) {
+            toggleSeatInCart({ key: hit.key, standId: hit.stand.id, standName: hit.stand.name, block: hit.block, row: hit.row, seatNum: hit.seatNum, baseSeatPrice: hit.price, gate: hit.stand.gate, road: hit.stand.road, metro: hit.stand.metro });
+          }
+          setCameraToSeat(hit.stand.id, hit.blockIdx, hit.rowIdx, hit.seatNum);
+          renderBowlSvg(); renderStandList(); renderSeatGrid(); renderCart(); updateTimeUI();
+        }
+      }
+      isDragging = false;
+    });
+    canvas.addEventListener('wheel', e => { e.preventDefault(); cam.tfov = Math.max(18, Math.min(84, cam.tfov + e.deltaY * 0.04)); }, { passive: false });
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) { keysHeld.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
+    });
+    window.addEventListener('keyup', e => keysHeld.delete(e.code));
+
+    function renderStandList() {
+      const container = document.getElementById('standList'), q = state.searchQuery.trim().toLowerCase(), match = getMatch();
+      const filtered = STANDS.filter(s => !q || s.name.toLowerCase().includes(q) || s.sponsor.toLowerCase().includes(q) || s.gate.toLowerCase().includes(q));
+      container.innerHTML = filtered.map(s => {
+        const active = s.id === state.activeStandId, tierInfo = TIER_META[s.tier];
+        const priceTxt = s.priceMin === s.priceMax ? formatINR(s.priceMin * match.demand) : `${formatINR(s.priceMin * match.demand)}–${formatINR(s.priceMax * match.demand)}`;
+        return `<button data-stand="${s.id}" class="stand-item w-full text-left px-3 py-2 rounded-lg border flex items-center justify-between gap-2 ${active ? 'bg-red-600/15 border-red-500' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}"><div class="min-w-0"><div class="flex items-center gap-1.5"><span class="text-xs font-bold text-white truncate">${s.name}</span><span class="text-xs px-1.5 rounded border ${tierInfo.pill} shrink-0">${tierInfo.label}</span></div><div class="text-xs text-slate-400 truncate">${s.gate} &bull; ${s.road}</div></div><div class="text-xs font-mono font-semibold text-white shrink-0">${priceTxt}</div></button>`;
+      }).join('');
+      container.querySelectorAll('.stand-item').forEach(btn => btn.addEventListener('click', () => {
+        state.activeStandId = btn.dataset.stand; state.activeBlockIdx = 1;
+        document.getElementById('standSelect').value = state.activeStandId;
+        if (state.cameraMode === 'seat') setCameraToSeat();
+        else if (state.cameraMode === 'ground') setCameraToGround(state.activeStandId);
+        else setCameraToStandGallery(state.activeStandId);
+        renderBowlSvg(); renderStandList(); renderSeatGrid();
+      }));
+    }
+
+    function renderSeatGrid() {
+      const stand = getStand(), match = getMatch(), blockName = stand.blocks[state.activeBlockIdx] || stand.blocks[0], tierInfo = TIER_META[stand.tier];
+      document.getElementById('standHeader').innerHTML = `<div class="flex items-center justify-between gap-2"><div><div class="flex items-center gap-2"><h2 class="text-sm font-bold text-white">${stand.name}</h2><span class="text-xs px-2 py-0.5 rounded-full border ${tierInfo.pill}">${tierInfo.label}</span></div><p class="text-xs text-slate-400">${stand.sponsor} &bull; ${stand.gate} (${stand.road})</p></div><div class="text-right"><div class="text-xs text-slate-400">Base</div><div class="text-sm font-bold font-mono text-white">${formatINR(stand.basePrice * match.demand)}</div></div></div>`;
+      const blockTabs = document.getElementById('blockTabs');
+      blockTabs.innerHTML = stand.blocks.map((blk, i) => `<button data-blk="${i}" class="blk-btn px-2.5 py-1 rounded-md text-xs font-medium border ${i === state.activeBlockIdx ? 'bg-red-600 text-white border-red-500' : 'bg-slate-950 text-slate-300 border-slate-700'}">Block ${blk}</button>`).join('');
+      blockTabs.querySelectorAll('.blk-btn').forEach(b => b.addEventListener('click', () => { state.activeBlockIdx = Number(b.dataset.blk); if (state.cameraMode === 'seat') setCameraToSeat(); renderSeatGrid(); }));
+      const grid = document.getElementById('seatGrid');
+      grid.innerHTML = ROWS.map((rowLabel, rowIdx) => {
+        const seatsHtml = [];
+        for (let s = 1; s <= SEATS_PER_ROW; s++) {
+          if (s === 9) seatsHtml.push(`<span class="w-3 inline-block shrink-0"></span>`);
+          const key = `${stand.id}|${blockName}|${rowLabel}|${s}`, sold = isSeatSold(stand.id, blockName, rowLabel, s), selected = state.cart.some(c => c.key === key), price = computeSeatPrice(stand, state.activeBlockIdx, rowIdx, s);
+          let cls = 'bg-emerald-500/20 border-emerald-500/70 text-emerald-100 hover:bg-emerald-500/35';
+          if (sold) cls = 'bg-slate-800 border-slate-700 text-slate-500 opacity-50 cursor-not-allowed';
+          else if (selected) cls = 'bg-red-600 border-red-400 text-white font-bold';
+          else if (rowIdx <= 1) cls = 'bg-amber-500/20 border-amber-500/80 text-amber-100 hover:bg-amber-500/35';
+          seatsHtml.push(`<button type="button" ${sold ? 'disabled' : ''} data-key="${key}" data-row="${rowLabel}" data-rowidx="${rowIdx}" data-seat="${s}" data-price="${price}" class="seat-btn w-6 h-6 rounded border text-xs flex items-center justify-center shrink-0 ${cls}">${sold ? '×' : s}</button>`);
+        }
+        return `<div class="flex items-center justify-between gap-1.5"><span class="w-5 text-xs font-mono font-bold text-slate-400">${rowLabel}</span><div class="flex items-center gap-1">${seatsHtml.join('')}</div><span class="w-16 text-right text-xs font-mono text-slate-400">${formatINR(computeSeatPrice(stand, state.activeBlockIdx, rowIdx, 4))}</span></div>`;
+      }).join('');
+      grid.querySelectorAll('.seat-btn').forEach(btn => {
+        btn.addEventListener('mouseenter', () => {
+          state.focusSeat = { rowIdx: Number(btn.dataset.rowidx), seatNum: Number(btn.dataset.seat) };
+          document.getElementById('seatInspector').innerHTML = `<div class="flex items-center justify-between gap-2 font-semibold text-white"><span>${stand.id} Stand &bull; Block ${blockName} &bull; Row ${btn.dataset.row}, Seat ${btn.dataset.seat}</span><div class="flex items-center gap-2"><span class="font-mono text-emerald-400">${formatINR(Number(btn.dataset.price))}</span><button id="sitInspBtn" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs">Sit in Seat</button></div></div>`;
+          document.getElementById('sitInspBtn').addEventListener('click', () => {
+            setCameraToSeat(stand.id, state.activeBlockIdx, Number(btn.dataset.rowidx), Number(btn.dataset.seat));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        if (!btn.disabled) btn.addEventListener('click', () => {
+          state.focusSeat = { rowIdx: Number(btn.dataset.rowidx), seatNum: Number(btn.dataset.seat) };
+          toggleSeatInCart({ key: btn.dataset.key, standId: stand.id, standName: stand.name, block: blockName, row: btn.dataset.row, seatNum: Number(btn.dataset.seat), baseSeatPrice: Number(btn.dataset.price), gate: stand.gate, road: stand.road, metro: stand.metro });
+          setCameraToSeat(stand.id, state.activeBlockIdx, Number(btn.dataset.rowidx), Number(btn.dataset.seat));
+          renderSeatGrid(); renderCart();
+        });
+      });
+    }
+
+    function toggleSeatInCart(seatObj) {
+      const idx = state.cart.findIndex(c => c.key === seatObj.key);
+      if (idx >= 0) state.cart.splice(idx, 1);
+      else { if (state.cart.length >= 6) { alert('Max 6 seats per booking.'); return; } state.cart.push(seatObj); }
+    }
+
+    function autoPickAdjacent(count) {
+      const stand = getStand(), blockName = stand.blocks[state.activeBlockIdx] || stand.blocks[0];
+      if (6 - state.cart.length < count) { alert('Max 6 seats per booking.'); return; }
+      for (const rIdx of [2, 1, 3, 0, 4, 5]) {
+        const rowLabel = ROWS[rIdx];
+        for (let start = 1; start <= SEATS_PER_ROW - count + 1; start++) {
+          if (start <= 8 && start + count - 1 > 8) continue;
+          const group = []; let ok = true;
+          for (let off = 0; off < count; off++) {
+            const sNum = start + off, key = `${stand.id}|${blockName}|${rowLabel}|${sNum}`;
+            if (isSeatSold(stand.id, blockName, rowLabel, sNum) || state.cart.some(c => c.key === key)) { ok = false; break; }
+            group.push({ key, standId: stand.id, standName: stand.name, block: blockName, row: rowLabel, seatNum: sNum, baseSeatPrice: computeSeatPrice(stand, state.activeBlockIdx, rIdx, sNum), gate: stand.gate, road: stand.road, metro: stand.metro });
+          }
+          if (ok) { state.cart.push(...group); state.focusSeat = { rowIdx: rIdx, seatNum: start }; if (state.cameraMode === 'seat') setCameraToSeat(); renderSeatGrid(); renderCart(); return; }
+        }
+      }
+      alert(`No ${count} adjacent seats left in Block ${blockName}.`);
+    }
+
+    function renderCart() {
+      document.getElementById('navCartCount').textContent = state.cart.length;
+      const container = document.getElementById('cartItems'), summary = document.getElementById('cartSummary'), clearBtn = document.getElementById('clearCartBtn'), checkoutBtn = document.getElementById('checkoutBtn');
+      if (state.cart.length === 0) {
+        container.innerHTML = `<div class="bg-slate-950 border border-dashed border-slate-700 rounded-lg p-4 text-center text-xs text-slate-400">Click any 3D chair or seat cell to add tickets.</div>`;
+        summary.classList.add('hidden'); clearBtn.classList.add('hidden'); checkoutBtn.disabled = true; checkoutBtn.textContent = 'Select Seats to Book M-Tickets'; return;
+      }
+      clearBtn.classList.remove('hidden'); summary.classList.remove('hidden'); checkoutBtn.disabled = false;
+      container.innerHTML = state.cart.map(c => `<div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-semibold text-white truncate">${c.standName}</div><div class="text-slate-400">Blk ${c.block} &bull; Row ${c.row}-${c.seatNum} &bull; ${c.gate}</div></div><div class="flex items-center gap-1.5 shrink-0"><button data-sit="${c.key}" class="sit-tray-btn px-2 py-0.5 rounded bg-red-600/20 border border-red-500/40 text-red-300 hover:bg-red-600 hover:text-white text-xs font-medium">Sit</button><span class="font-mono font-semibold text-white">₹${c.baseSeatPrice.toLocaleString('en-IN')}</span><button data-remove="${c.key}" class="rm-seat text-slate-400 hover:text-red-400 font-bold px-1">✕</button></div></div>`).join('');
+      container.querySelectorAll('.sit-tray-btn').forEach(b => b.addEventListener('click', () => {
+        const c = state.cart.find(item => item.key === b.dataset.sit);
+        if (!c) return;
+        const st = getStand(c.standId);
+        setCameraToSeat(c.standId, Math.max(0, st.blocks.indexOf(c.block)), Math.max(0, ROWS.indexOf(c.row)), c.seatNum);
+        document.getElementById('standSelect').value = c.standId;
+        renderBowlSvg(); renderStandList(); renderSeatGrid();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+      container.querySelectorAll('.rm-seat').forEach(b => b.addEventListener('click', () => { state.cart = state.cart.filter(c => c.key !== b.dataset.remove); renderSeatGrid(); renderCart(); }));
+      const sub = state.cart.reduce((a, c) => a + c.baseSeatPrice, 0), fee = Math.round(sub * 0.04), gst = Math.round(sub * 0.28), tot = sub + fee + gst;
+      document.getElementById('sumSubtotal').textContent = `₹${sub.toLocaleString('en-IN')}`;
+      document.getElementById('sumFee').textContent = `₹${fee.toLocaleString('en-IN')}`;
+      document.getElementById('sumGst').textContent = `₹${gst.toLocaleString('en-IN')}`;
+      document.getElementById('sumTotal').textContent = `₹${tot.toLocaleString('en-IN')}`;
+      checkoutBtn.textContent = `Book ${state.cart.length} M-Ticket${state.cart.length > 1 ? 's' : ''} (₹${tot.toLocaleString('en-IN')})`;
+    }
+
+    function openTicketModal() {
+      const match = getMatch(), buyer = document.getElementById('buyerName').value.trim() || 'RCB Supporter';
+      const sub = state.cart.reduce((a, c) => a + c.baseSeatPrice, 0), tot = sub + Math.round(sub * 0.04) + Math.round(sub * 0.28);
+      const bookingId = 'RCB-' + Math.abs(Math.floor(hashSeed(state.cart.map(c => c.key).join(',')) * 899999 + 100000));
+      document.getElementById('modalMatchTitle').textContent = match.title;
+      document.getElementById('modalMatchMeta').textContent = `M. Chinnaswamy Stadium, Bengaluru • ${match.date}`;
+      document.getElementById('modalBookingId').textContent = `Booking ID: ${bookingId} • ${buyer}`;
+      const gates = [...new Set(state.cart.map(c => `${c.gate} (${c.road})`))].join(', ');
+      document.getElementById('modalTicketBody').innerHTML = `<div class="flex justify-between"><span class="text-slate-400">Spectator:</span><span class="font-semibold">${buyer}</span></div><div class="flex justify-between"><span class="text-slate-400">Entry Gate:</span><span class="font-semibold">${gates}</span></div><div class="border-t border-slate-800 pt-2 space-y-1">${state.cart.map(c => `<div class="flex justify-between font-mono"><span>${c.standId} (${c.block}) Row ${c.row}-${c.seatNum}</span><span>₹${c.baseSeatPrice.toLocaleString('en-IN')}</span></div>`).join('')}</div><div class="border-t border-slate-800 pt-2 flex justify-between font-bold text-sm"><span>Total Paid (incl. Fee &amp; GST)</span><span class="font-mono">₹${tot.toLocaleString('en-IN')}</span></div>`;
+      const qr = document.getElementById('qrSvg'); let cells = '';
+      for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) {
+        if ((x < 3 && y < 3) || (x > 6 && y < 3) || (x < 3 && y > 6) || hashSeed(`${bookingId}-${x}-${y}`) > 0.45) cells += `<rect x="${x * 10 + 1}" y="${y * 10 + 1}" width="8" height="8" fill="#111827" rx="1"/>`;
+      }
+      qr.innerHTML = cells; document.getElementById('ticketModal').classList.remove('hidden');
+    }
+
+    function init() {
+      const matchSel = document.getElementById('matchSelect');
+      matchSel.innerHTML = MATCHES.map(m => `<option value="${m.id}">${m.title} (${m.date})</option>`).join('');
+      matchSel.addEventListener('change', e => { state.matchId = e.target.value; state.cart = state.cart.filter(c => !isSeatSold(c.standId, c.block, c.row, c.seatNum)); renderStandList(); renderSeatGrid(); renderCart(); });
+      const standSel = document.getElementById('standSelect');
+      standSel.innerHTML = STANDS.map(s => `<option value="${s.id}">${s.name} (${s.gate})</option>`).join('');
+      standSel.value = state.activeStandId;
+      standSel.addEventListener('change', e => {
+        state.activeStandId = e.target.value; state.activeBlockIdx = 1;
+        if (state.cameraMode === 'seat') setCameraToSeat();
+        else if (state.cameraMode === 'ground') setCameraToGround(state.activeStandId);
+        else setCameraToStandGallery(state.activeStandId);
+        renderBowlSvg(); renderStandList(); renderSeatGrid();
+      });
+
+      document.getElementById('timeSlider').addEventListener('input', e => { state.matchHour = Number(e.target.value); state.autoPlay4D = false; document.getElementById('play4dBtn').textContent = 'Play 4D Day→Night'; updateTimeUI(); });
+      document.getElementById('play4dBtn').addEventListener('click', () => { state.autoPlay4D = !state.autoPlay4D; document.getElementById('play4dBtn').textContent = state.autoPlay4D ? 'Pause 4D Cycle' : 'Play 4D Day→Night'; });
+      document.getElementById('hitSixBtn').addEventListener('click', launchSixBall);
+      document.getElementById('gstToggle').addEventListener('change', e => { state.includeGst = e.target.checked; renderStandList(); renderSeatGrid(); });
+      document.getElementById('standSearch').addEventListener('input', e => { state.searchQuery = e.target.value; renderStandList(); });
+      document.getElementById('modeStandBtn').addEventListener('click', () => setCameraToStandGallery(state.activeStandId));
+      document.getElementById('modeSeatBtn').addEventListener('click', sitInLastOrFocusSeat);
+      document.getElementById('modeGroundBtn').addEventListener('click', () => setCameraToGround(state.activeStandId));
+      document.getElementById('modeEnterBtn').addEventListener('click', startGateWalkIn);
+      document.getElementById('resetAngleBtn').addEventListener('click', () => {
+        if (state.cameraMode === 'seat') setCameraToSeat();
+        else if (state.cameraMode === 'ground') setCameraToGround(state.activeStandId);
+        else setCameraToStandGallery(state.activeStandId);
+      });
+      document.querySelectorAll('.auto-pick').forEach(b => b.addEventListener('click', () => autoPickAdjacent(Number(b.dataset.pick))));
+      document.getElementById('clearCartBtn').addEventListener('click', () => { state.cart = []; renderSeatGrid(); renderCart(); });
+      document.getElementById('checkoutBtn').addEventListener('click', openTicketModal);
+      document.getElementById('closeModalBtn').addEventListener('click', () => document.getElementById('ticketModal').classList.add('hidden'));
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      renderBowlSvg();
+      setCameraToStandGallery(state.activeStandId);
+      renderStandList(); renderSeatGrid(); renderCart();
+      requestAnimationFrame(render4DFrame);
+    }
+    init();
+  </script>
+</body>
+</html>
